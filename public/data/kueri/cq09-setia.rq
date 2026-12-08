@@ -1,0 +1,15 @@
+# EXP-11 cq09-setia (6 Desember 2026). Relasi kelompok/teknik/malware–CVE di laporan itu, κ dihitung dengan agregasi; σ tidak dapat
+PREFIX stones: <https://cyberterrain.org/ns/stones#>
+PREFIX ev: <http://example.org/tesis/ev#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX cve: <http://w3id.org/sepses/vocab/ref/cve#>
+PREFIX cwe: <http://w3id.org/sepses/vocab/ref/cwe#>
+PREFIX capec: <http://w3id.org/sepses/vocab/ref/capec#>
+PREFIX kev: <http://w3id.org/sepses/vocab/ref/kev#>
+PREFIX r: <http://w3id.org/sepses/resource/cve/>
+SELECT ?sumber ?cve ?kappa WHERE {
+  { SELECT ?rel (COUNT(DISTINCT ?l2) AS ?kappa) WHERE {
+      ?lap stones:name "Indonesian Banking Sector Threat Landscape" ; stones:objectRefs ?rel . ?rel a stones:Relationship ; stones:targetRef ?c . ?c a stones:Vulnerability .
+      ?l2 stones:objectRefs ?rel . } GROUP BY ?rel }
+  ?rel stones:sourceRef ?s ; stones:targetRef ?c . ?s stones:name ?sumber . ?c stones:name ?cve . } ORDER BY ?cve ?sumber

@@ -1,0 +1,97 @@
+# Bentuk SHACL untuk T-box beta — 3 Desember 2026 (EXP-10, DEC-014 K5)
+# Nama bentuk V1–V8 (6 Desember 2026, keputusan mahasiswa) menggantikan S1–S8 agar tidak bertabrakan dengan
+# nama skenario eksperimen Bab IV. Isi bentuk tidak berubah. Keluaran EXP-10 dan EXP-11 masih memakai label S1–S8.
+# V1–V2 diturunkan dari pembatas kardinalitas STONES 0.3.1; V3–V6 dari kosakata ev: 0.2; V7–V8 ukuran kelengkapan.
+# Pola keparahan mengikuti STONEWORK: sh:Violation = data rusak, sh:Warning = data belum lengkap. Tanpa sh:closed.
+# Bentuk ini profil validasi, bukan bagian T-box; tidak dimuat ke graf data.
+# Catatan (EXP-10, 3 Des): sh:severity pada NodeShape tidak diwariskan ke PropertyShape-nya; untuk V7 dan V8
+# keparahan Warning dipasang pada setiap PropertyShape.
+
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix stones: <https://cyberterrain.org/ns/stones#> .
+@prefix ev:     <http://example.org/tesis/ev#> .
+@prefix bt:     <http://example.org/tesis/bentuk#> .
+
+bt: a owl:Ontology ;
+    sh:declare [ sh:prefix "stones" ; sh:namespace "https://cyberterrain.org/ns/stones#"^^xsd:anyURI ] ,
+               [ sh:prefix "ev" ; sh:namespace "http://example.org/tesis/ev#"^^xsd:anyURI ] ,
+               [ sh:prefix "owl" ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] .
+
+# ---------------------------------------------------------------- V1, V2: dari pembatas STONES
+bt:V1 a sh:NodeShape ;
+    sh:targetClass stones:Report ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path stones:name ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "V1: laporan harus punya tepat satu name" ] ,
+                [ sh:path stones:published ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ; sh:message "V1: laporan harus punya tepat satu published (xsd:dateTime)" ] ,
+                [ sh:path stones:objectRefs ; sh:minCount 1 ; sh:message "V1: laporan harus menunjuk minimal satu objek" ] ,
+                [ sh:path stones:reportTypes ; sh:minCount 1 ; sh:message "V1: laporan harus punya minimal satu report_types" ] .
+
+bt:V2 a sh:NodeShape ;
+    sh:targetClass stones:Relationship , ev:EvidencedRelationship ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path stones:sourceRef ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "V2: relasi harus punya tepat satu sourceRef" ] ,
+                [ sh:path stones:targetRef ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "V2: relasi harus punya tepat satu targetRef" ] ,
+                [ sh:path stones:relationshipType ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "V2: relasi harus punya tepat satu relationshipType" ] .
+
+# ---------------------------------------------------------------- V3–V6: dari ev: 0.2
+bt:V3 a sh:NodeShape ;
+    sh:targetClass ev:RelationshipOccurrence ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path ev:occurrenceOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class ev:EvidencedRelationship ; sh:message "V3: kemunculan harus menunjuk tepat satu relasi berbukti" ] ,
+                [ sh:path ev:reportedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class stones:Report ; sh:message "V3: kemunculan harus menunjuk tepat satu laporan" ] ,
+                [ sh:path ev:structuralOrigin ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( ev:CompleteNontrivial ev:CompleteAmbiguous ev:Partial ev:Unanchored ) ; sh:message "V3: kemunculan harus punya tepat satu asal struktural" ] .
+
+bt:V4 a sh:NodeShape ;
+    sh:targetClass ev:EvidencedRelationship ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path ev:corroboration ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:message "V4: κ harus tepat satu bilangan bulat ≥ 1" ] ,
+                [ sh:path ev:sourceDomainDiversity ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:message "V4: ν harus tepat satu bilangan bulat ≥ 0" ] ,
+                [ sh:path ev:evidenceLevel ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( ev:B0 ev:B1 ) ; sh:message "V4: tingkat bukti keluaran sistem harus tepat satu, B0 atau B1" ] .
+
+bt:V5 a sh:NodeShape ;
+    sh:targetClass ev:EvidencedRelationship ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "V5: κ tidak sama dengan banyaknya kemunculan" ;
+        sh:prefixes bt: ;
+        sh:select """SELECT $this ?value WHERE {
+            $this ev:corroboration ?value .
+            { SELECT $this (COUNT(DISTINCT ?l) AS ?n) WHERE { ?o ev:occurrenceOf $this ; ev:reportedIn ?l } GROUP BY $this }
+            FILTER(?value != ?n) }""" ] ,
+      [
+        sh:message "V5: ν lebih besar dari κ" ;
+        sh:prefixes bt: ;
+        sh:select """SELECT $this ?value WHERE { $this ev:corroboration ?k ; ev:sourceDomainDiversity ?value . FILTER(?value > ?k) }""" ] ,
+      [
+        sh:message "V5: tingkat bukti tidak sesuai κ (B1 jika dan hanya jika κ ≥ 2)" ;
+        sh:prefixes bt: ;
+        sh:select """SELECT $this ?value WHERE { $this ev:corroboration ?k ; ev:evidenceLevel ?value .
+            FILTER((?k >= 2 && ?value != ev:B1) || (?k < 2 && ?value != ev:B0)) }""" ] .
+
+bt:V6 a sh:NodeShape ;
+    sh:targetClass ev:EvidencedRelationship ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "V6: laporan menunjuk relasi lewat objectRefs tetapi kemunculannya tidak ada" ;
+        sh:prefixes bt: ;
+        sh:select """SELECT $this ?value WHERE { ?value stones:objectRefs $this .
+            FILTER NOT EXISTS { ?o ev:occurrenceOf $this ; ev:reportedIn ?value } }""" ] ,
+      [
+        sh:message "V6: kemunculan menunjuk laporan yang tidak memuat relasi itu lewat objectRefs" ;
+        sh:prefixes bt: ;
+        sh:select """SELECT $this ?value WHERE { ?o ev:occurrenceOf $this ; ev:reportedIn ?value .
+            FILTER NOT EXISTS { ?value stones:objectRefs $this } }""" ] .
+
+# ---------------------------------------------------------------- V7, V8: kelengkapan (Warning)
+bt:V7 a sh:NodeShape ;
+    sh:targetClass stones:IntrusionSet , stones:Malware , stones:AttackPattern ;
+    sh:severity sh:Warning ;
+    sh:property [ sh:path owl:sameAs ; sh:minCount 1 ; sh:severity sh:Warning ; sh:message "V7: entitas belum ditautkan ke instans ATT&CK SEPSES" ] .
+
+bt:V8 a sh:NodeShape ;
+    sh:targetClass stones:Report ;
+    sh:severity sh:Warning ;
+    sh:property [ sh:path ev:sourceDomain ; sh:minCount 1 ; sh:severity sh:Warning ; sh:message "V8: laporan tanpa URL luar selain OTX, sehingga tidak menyumbang ν" ] .

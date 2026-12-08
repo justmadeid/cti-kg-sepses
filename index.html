@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>OpenCTI sebagai graf tertaut SEPSES — contoh implementasi</title>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>OpenCTI sebagai graf tertaut SEPSES</h1>
+      <p class="sub">Contoh implementasi · 19 laporan AlienVault OTX dari OpenCTI · semua pemrosesan di peramban</p>
+    </div>
+    <span id="status" class="redup">Memuat graf…</span>
+  </header>
+  <nav>
+    <button data-tab="graf" class="aktif">Graf</button>
+    <button data-tab="kueri">Kueri contoh</button>
+    <button data-tab="aturan">Aturan</button>
+    <button data-tab="unduh">Unduh data</button>
+    <button data-tab="tentang">Tentang</button>
+  </nav>
+  <main>
+    <section id="graf" class="tampak">
+      <div class="kendali">
+        <div id="lapisan" class="segmen" title="Lapisan dinyalakan bertahap pada graf yang sama">
+          <button data-l="1" class="aktif">1 · OpenCTI saja</button>
+          <button data-l="2">2 · + SEPSES</button>
+          <button data-l="3">3 · + Bukti (usulan)</button>
+        </div>
+        <label>Fokus <select id="fokus"></select></label>
+        <label>Jenis relasi <select id="jenis"><option value="">semua</option><option>targets</option><option>uses</option><option>indicates</option><option>related-to</option></select></label>
+        <label>Batas <select id="batas"><option>100</option><option selected>300</option><option>1000</option></select></label>
+        <label id="opsib1" style="visibility:hidden"><input type="checkbox" id="hanyab1"> hanya B1 ke atas</label>
+      </div>
+      <p id="ringkas" class="ringkas"></p>
+      <div class="graf-wadah">
+        <div id="kanvas"></div>
+        <aside id="rinci"></aside>
+      </div>
+      <p class="legenda">
+        <span style="--w:#c0392b">kelompok</span><span style="--w:#8e44ad">malware</span><span style="--w:#2471a3">teknik</span>
+        <span style="--w:#d68910">CVE</span><span style="--w:#1e8449">lokasi</span><span style="--w:#a04000">CWE (SEPSES)</span>
+        <span style="--w:#1a5276">ATT&amp;CK (SEPSES)</span> · garis lapisan 3: <span style="--w:#b3b6b7">B0</span><span style="--w:#2e86c1">B1</span>
+        <span style="--w:#1e8449">B2</span><span style="--w:#7d3c98">B3</span>, tebal = κ · tepi merah = KEV, ganda = KEV ransomware
+      </p>
+    </section>
+
+    <section id="kueri">
+      <p>Setiap <i>competency question</i> (CQ) dijalankan dua kali: pada lapisan 2 dengan kueri <b>setia</b> (STONES dan SEPSES,
+        bukti dihitung saat kueri) dan pada lapisan 3 dengan kueri <b>usulan</b> (bukti tersimpan). Kueri sama dengan EXP-11.
+        Data hanya 19 laporan sampel, sehingga sebagian CQ yang contohnya berasal dari laporan lain bisa kosong.</p>
+      <div id="daftar-cq"></div>
+    </section>
+
+    <section id="aturan">
+      <p>Aturan A1–A4 berbentuk SPARQL CONSTRUCT. Setiap kesimpulan menyimpan premisnya lewat <code>prov:wasDerivedFrom</code>.
+        Hasilnya sudah dihitung sebelumnya dengan Oxigraph dan dimuat sebagai graf <code>turunan</code>; tombol di bawah menjalankannya
+        ulang di peramban dan membandingkan hasilnya.</p>
+      <div id="hitung-aturan"></div>
+      <div id="daftar-aturan"></div>
+    </section>
+
+    <section id="unduh">
+      <p>Data dibuat di peramban dari graf yang sedang dimuat. Kolom <b>Arahan</b> menunjuk permintaan pada diskusi 2 Desember 2026.</p>
+      <div id="daftar-unduh"></div>
+    </section>
+
+    <section id="tentang">
+      <h2>Apa ini</h2>
+      <p>Purwarupa halaman modul OpenCTI di dalam SEPSES: laporan OpenCTI (STIX 2.1) dipetakan ke RDF dengan ontologi STONES 0.3.1,
+        ditautkan ke SEPSES (CVE, CWE, CAPEC, CPE, KEV, ATT&amp;CK), lalu setiap relasi diberi bukti dengan kosakata <code>ev:</code>.</p>
+      <h2>Tiga lapisan</h2>
+      <ol>
+        <li><b>OpenCTI saja</b>: STIX sebagai RDF dengan STONES. Relasi persis seperti yang dibuat konektor AlienVault, termasuk relasi hasil perkalian silang di dalam laporan.</li>
+        <li><b>+ SEPSES</b>: CVE memakai IRI SEPSES langsung; kelompok, <i>malware</i>, dan teknik ditautkan ke ATT&amp;CK SEPSES dengan <code>owl:sameAs</code>.</li>
+        <li><b>+ Bukti (usulan)</b>: asal struktural σ per kemunculan, koroborasi κ (jumlah laporan), keragaman domain sumber ν, tingkat B0–B3, dan kesimpulan aturan A1–A4.</li>
+      </ol>
+      <h2>Yang perlu diingat</h2>
+      <ul>
+        <li>κ, ν, dan tingkat bukti dihitung dari seluruh 1.691 laporan (ekspor OpenCTI 27 Oktober 2026), sedangkan graf hanya memuat relasi yang muncul di 19 laporan sampel. Relasi bisa bertingkat B1 walaupun hanya satu laporannya yang dimuat.</li>
+        <li>Indikator (hash, domain, IP) tidak dimuat agar ringan.</li>
+        <li>Data SEPSES adalah cuplikan <i>endpoint</i> 6 Desember 2026. Bentuk IRI CPE di SEPSES berubah sejak 27 Oktober 2026.</li>
+        <li>Namespace <code>http://example.org/tesis/</code> masih sementara.</li>
+        <li>Angka di web ini diuji sama dengan hasil EXP-11 pada sampel (uji jawaban-diketahui, <code>scripts/uji_angka.mjs</code>).</li>
+      </ul>
+      <h2>Peta permintaan diskusi 2 Desember 2026</h2>
+      <div id="peta"></div>
+      <h2>Graf yang dimuat</h2>
+      <ul id="ukuran"></ul>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

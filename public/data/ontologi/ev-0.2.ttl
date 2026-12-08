@@ -1,0 +1,170 @@
+# Kosakata relasi berbukti (T-box) — versi 0.2-beta, 3 Desember 2026 (EXP-10)
+# Dasar: DEC-014 K1 (STONES + SEPSES + ev:), K2 (relasi per id STIX dan simpul kemunculan), DEC-007 (B0 = satu laporan).
+# Perubahan dari v0.1 (ontology/tesis-ev.ttl, tidak diubah): lihat experiments/EXP-10-tbox-beta-stones/README.md bagian 2.2.
+# Namespace sementara. Tidak ada aksioma yang ditujukan untuk reasoner; graf dikueri tanpa inferensi.
+# Jembatan ke attack:Relationship sengaja tidak dinyatakan (ditanyakan ke tim SEPSES, BIM-03-11).
+
+@prefix ev:     <http://example.org/tesis/ev#> .
+@prefix stones: <https://cyberterrain.org/ns/stones#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix cve:    <http://w3id.org/sepses/vocab/ref/cve#> .
+@prefix cwe:    <http://w3id.org/sepses/vocab/ref/cwe#> .
+@prefix capec:  <http://w3id.org/sepses/vocab/ref/capec#> .
+@prefix cpe:    <http://w3id.org/sepses/vocab/ref/cpe#> .
+@prefix kev:    <http://w3id.org/sepses/vocab/ref/kev#> .
+
+<http://example.org/tesis/ev> a owl:Ontology ;
+    rdfs:label "Kosakata relasi berbukti untuk integrasi CTI ke SEPSES KG"@id ,
+               "Evidenced-relationship vocabulary for CTI integration into the SEPSES KG"@en ;
+    rdfs:comment "Memperluas STONES (STIX 2.1 dalam OWL) dengan keterangan bukti per relasi, simpul kemunculan relasi di laporan, dan kesimpulan turunan berjejak; menautkan kerentanan ke CVE SEPSES."@id ;
+    owl:imports <https://cyberterrain.org/ns/stones/0.3.1> , <http://example.org/tesis/octi> ;
+    owl:versionInfo "0.2-beta" ;
+    owl:priorVersion <http://example.org/tesis/ev/0.1> ;
+    dct:created "2026-12-03"^^xsd:date .
+
+# ------------------------------------------------------------------ anotasi ketertelusuran (sama dengan v0.1)
+ev:requiredByCQ a owl:AnnotationProperty ; rdfs:label "dibutuhkan oleh CQ"@id .
+ev:definedIn a owl:AnnotationProperty ; rdfs:label "didefinisikan di"@id .
+ev:stixCounterpart a owl:AnnotationProperty ; rdfs:label "padanan STIX 2.1"@id .
+
+# ------------------------------------------------------------------ istilah SEPSES yang dipakai ulang (tanpa aksioma tambahan)
+cve:CVE        a owl:Class ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/cve> ; ev:stixCounterpart "vulnerability bernama CVE (IRI yang sama, juga bertipe stones:Vulnerability)" .
+cwe:CWE        a owl:Class ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/cwe> .
+capec:CAPEC    a owl:Class ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/capec> .
+cpe:CPE        a owl:Class ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/cpe> .
+kev:KEVEntry   a owl:Class ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/kev> .
+cve:hasCPE     a owl:ObjectProperty ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/cve> .
+cve:hasCWE     a owl:ObjectProperty ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/cve> .
+cwe:hasCAPEC   a owl:ObjectProperty ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/cwe> .
+kev:hasEntry   a owl:ObjectProperty ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/kev> .
+kev:dateAdded  a owl:DatatypeProperty ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/kev> .
+kev:knownRansomwareCampaignUse a owl:DatatypeProperty ; rdfs:isDefinedBy <http://w3id.org/sepses/vocab/ref/kev> .
+
+# ------------------------------------------------------------------ relasi berbukti dan kemunculannya (K2)
+ev:EvidencedRelationship a owl:Class ;
+    rdfs:subClassOf stones:Relationship ;
+    rdfs:label "relasi berbukti"@id , "evidenced relationship"@en ;
+    rdfs:comment "Satu relasi STIX (satu id, satu simpul) yang membawa penilaian bukti lintas laporan: κ, ν, dan tingkat bukti. Sejak v0.2 bukan lagi satu simpul per kemunculan."@id ;
+    ev:definedIn "Bab III, Definisi 3.2 dan 3.3" ;
+    ev:stixCounterpart "relationship" .
+
+ev:RelationshipOccurrence a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "kemunculan relasi"@id , "relationship occurrence"@en ;
+    rdfs:comment "Kemunculan satu relasi di satu laporan: pasangan (relasi, laporan). Membawa asal struktural σ, yang dapat berbeda antarlaporan untuk relasi yang sama."@id ;
+    ev:definedIn "Bab III, Definisi 3.1 dan 3.2" ;
+    ev:stixCounterpart "satu anggota report.object_refs yang menunjuk relationship" .
+
+ev:occurrenceOf a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain ev:RelationshipOccurrence ; rdfs:range stones:Relationship ;
+    rdfs:label "kemunculan dari"@id , "occurrence of"@en .
+
+ev:reportedIn a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain ev:RelationshipOccurrence ; rdfs:range stones:Report ;
+    rdfs:label "dimuat di"@id , "reported in"@en ;
+    rdfs:comment "Laporan tempat kemunculan ini. Kebalikan dari stones:objectRefs untuk pasangan (laporan, relasi) yang sama."@id ;
+    ev:stixCounterpart "report.object_refs (arah dibalik)" .
+
+ev:structuralOrigin a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain ev:RelationshipOccurrence ; rdfs:range ev:StructuralOrigin ;
+    rdfs:label "asal struktural"@id , "structural origin"@en ;
+    ev:definedIn "Bab III, Definisi 3.3 (σ)" .
+
+ev:corroboration a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain ev:EvidencedRelationship ; rdfs:range xsd:integer ;
+    rdfs:label "koroborasi"@id , "corroboration"@en ;
+    rdfs:comment "Banyaknya laporan di korpus yang menunjuk relasi ini lewat stones:objectRefs (κ)."@id ;
+    ev:definedIn "Bab III, Definisi 3.3 (κ, persamaan 3.4)" .
+
+ev:sourceDomainDiversity a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain ev:EvidencedRelationship ; rdfs:range xsd:integer ;
+    rdfs:label "keragaman domain sumber"@id , "source-domain diversity"@en ;
+    rdfs:comment "Banyaknya kelompok laporan pemuat yang tidak berbagi domain tulisan asal (ν). Ukuran keragaman, bukan kemandirian sumber."@id ;
+    ev:definedIn "Bab III, Definisi 3.3 (ν, persamaan 3.5)" .
+
+ev:evidenceLevel a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain ev:EvidencedRelationship ; rdfs:range ev:EvidenceLevel ;
+    rdfs:label "tingkat bukti"@id , "evidence level"@en ;
+    ev:definedIn "Bab III, Definisi 3.3 (β); DEC-007" .
+
+ev:sourceDomain a owl:DatatypeProperty ;
+    rdfs:domain stones:Report ; rdfs:range xsd:string ;
+    rdfs:label "domain sumber"@id , "source domain"@en ;
+    rdfs:comment "Domain tulisan asal, diturunkan dari stones:externalReferences/stones:url laporan (tanpa otx.alienvault.com)."@id ;
+    ev:stixCounterpart "report.external_references[].url (diambil domainnya)" .
+
+ev:Report a owl:Class ;
+    owl:deprecated true ;
+    owl:equivalentClass stones:Report ;
+    rdfs:label "laporan (usang)"@id ;
+    rdfs:comment "Dipakai di v0.1. Sejak v0.2 laporan memakai stones:Report."@id .
+
+# ------------------------------------------------------------------ kesimpulan turunan
+ev:DerivedConclusion a owl:Class ;
+    rdfs:label "kesimpulan turunan"@id , "derived conclusion"@en ;
+    rdfs:comment "Pernyataan yang dibentuk aturan dari fakta tersimpan. Selalu membawa aturan (ev:rule) dan premis (prov:wasDerivedFrom)."@id ;
+    ev:definedIn "Bab III, Definisi 3.5" .
+
+ev:PairStatus a owl:Class ;
+    rdfs:subClassOf ev:DerivedConclusion ;
+    rdfs:label "status pasangan"@id , "pair status"@en ;
+    rdfs:comment "Kesimpulan bahwa sebuah relasi memenuhi suatu kebijakan bukti. Sejak v0.2 relasinya ditunjuk dengan ev:statusOf."@id ;
+    ev:definedIn "Bab III, Tabel 3.2 (A1, A2)" .
+
+ev:statusOf a owl:ObjectProperty ;
+    rdfs:domain ev:PairStatus ; rdfs:range ev:EvidencedRelationship ;
+    rdfs:label "status dari"@id , "status of"@en .
+
+ev:Candidate a owl:Class ;
+    rdfs:subClassOf ev:DerivedConclusion ;
+    rdfs:label "kandidat investigasi"@id , "investigation candidate"@en ;
+    rdfs:comment "Satu jalur penyerang → CVE → sasaran (produk atau pola serangan). Bukan pernyataan bahwa penyerang menyerang sasaran itu."@id ;
+    ev:definedIn "Bab III, Definisi 3.4 dan Tabel 3.2 (A3)" .
+
+# ------------------------------------------------------------------ himpunan nilai (sama dengan v0.1)
+ev:EvidenceLevel a owl:Class ; rdfs:label "tingkat bukti"@id ; owl:oneOf ( ev:B0 ev:B1 ev:B2 ev:B3 ) .
+ev:B0 a owl:NamedIndividual , ev:EvidenceLevel ; rdfs:label "B0" ; rdfs:comment "Dimuat tepat satu laporan (κ = 1)."@id .
+ev:B1 a owl:NamedIndividual , ev:EvidenceLevel ; rdfs:label "B1" ; rdfs:comment "Dimuat dua laporan atau lebih (κ ≥ 2)."@id .
+ev:B2 a owl:NamedIndividual , ev:EvidenceLevel ; rdfs:label "B2" ; rdfs:comment "Dinyatakan pada teks sumber. Hanya diketahui dari anotasi; bukan keluaran sistem."@id .
+ev:B3 a owl:NamedIndividual , ev:EvidenceLevel ; rdfs:label "B3" ; rdfs:comment "Berasal dari sumber resmi."@id .
+
+ev:StructuralOrigin a owl:Class ; rdfs:label "asal struktural"@id ; owl:oneOf ( ev:CompleteNontrivial ev:CompleteAmbiguous ev:Partial ev:Unanchored ) .
+ev:CompleteNontrivial a owl:NamedIndividual , ev:StructuralOrigin ; rdfs:label "lengkap tak-trivial"@id ;
+    rdfs:comment "Blok memuat semua pasangan yang mungkin dan kedua sisinya beranggota dua atau lebih: perkalian silang."@id .
+ev:CompleteAmbiguous a owl:NamedIndividual , ev:StructuralOrigin ; rdfs:label "lengkap ambigu"@id ;
+    rdfs:comment "Blok memuat semua pasangan yang mungkin, tetapi salah satu sisinya beranggota satu."@id .
+ev:Partial a owl:NamedIndividual , ev:StructuralOrigin ; rdfs:label "sebagian"@id ;
+    rdfs:comment "Blok memuat sebagian saja dari pasangan yang mungkin."@id .
+ev:Unanchored a owl:NamedIndividual , ev:StructuralOrigin ; rdfs:label "tanpa jangkar"@id , "unanchored"@en ;
+    rdfs:comment "Laporan menunjuk relasi ini, tetapi sumber atau sasarannya tidak tercantum di laporan, sehingga relasi tidak termasuk blok mana pun (Definisi 3.1). Ditemukan pada satu laporan cuplikan 2 (EXP-02, EXP-10); DEC-015."@id .
+
+ev:Policy a owl:Class ; rdfs:label "kebijakan bukti"@id ; owl:oneOf ( ev:MultiReport ev:MultiDomain ) .
+ev:MultiReport a owl:NamedIndividual , ev:Policy ; rdfs:label "multilaporan"@id ; rdfs:comment "κ ≥ 2."@id .
+ev:MultiDomain a owl:NamedIndividual , ev:Policy ; rdfs:label "multidomain"@id ; rdfs:comment "Dua laporan pemuat tidak berbagi domain."@id .
+
+ev:Rule a owl:Class ; rdfs:label "aturan turunan"@id ; owl:oneOf ( ev:A1 ev:A2 ev:A3 ev:A4a ev:A4b ev:A5 ) .
+ev:A1  a owl:NamedIndividual , ev:Rule ; rdfs:label "A1" ;  rdfs:comment "Relasi penyerang–CVE dengan κ ≥ 2 berstatus multilaporan."@id .
+ev:A2  a owl:NamedIndividual , ev:Rule ; rdfs:label "A2" ;  rdfs:comment "Relasi penyerang–CVE yang dimuat dua laporan tanpa domain bersama berstatus multidomain."@id .
+ev:A3  a owl:NamedIndividual , ev:Rule ; rdfs:label "A3" ;  rdfs:comment "Setiap jalur penyerang → CVE → sasaran menjadi kandidat investigasi."@id .
+ev:A4a a owl:NamedIndividual , ev:Rule ; rdfs:label "A4a" ; rdfs:comment "Kandidat yang relasi penyerang–CVE-nya tidak multilaporan perlu ditinjau."@id .
+ev:A4b a owl:NamedIndividual , ev:Rule ; rdfs:label "A4b" ; rdfs:comment "Kandidat yang relasi penyerang–CVE-nya tidak multidomain perlu ditinjau."@id .
+ev:A5  a owl:NamedIndividual , ev:Rule ; rdfs:label "A5" ;  rdfs:comment "CVE yang tercatat di KEV terkonfirmasi resmi; tidak mengubah status relasi penyerang–CVE."@id .
+
+ev:rule a owl:ObjectProperty ; rdfs:domain ev:DerivedConclusion ; rdfs:range ev:Rule ; rdfs:label "aturan"@id .
+ev:status a owl:ObjectProperty ; rdfs:domain ev:PairStatus ; rdfs:range ev:Policy ; rdfs:label "status"@id .
+ev:actor a owl:ObjectProperty ; rdfs:domain ev:Candidate ; rdfs:range stones:IntrusionSet ; rdfs:label "penyerang"@id .
+ev:via a owl:ObjectProperty ; rdfs:domain ev:Candidate ; rdfs:range cve:CVE ; rdfs:label "melalui kerentanan"@id .
+ev:viaWeakness a owl:ObjectProperty ; rdfs:domain ev:Candidate ; rdfs:range cwe:CWE ; rdfs:label "melalui kelemahan"@id .
+ev:reaches a owl:ObjectProperty ; rdfs:domain ev:Candidate ; rdfs:label "menjangkau"@id .
+ev:reviewRequired a owl:ObjectProperty ; rdfs:domain ev:Candidate ; rdfs:range ev:Policy ; rdfs:label "perlu ditinjau menurut"@id .
+
+# ------------------------------------------------------------------ proyeksi langsung (kondisi pembanding S1)
+ev:uses a owl:ObjectProperty ; rdfs:label "memakai"@id ;
+    rdfs:comment "Proyeksi langsung dari stones:Relationship ber-relationshipType uses, tanpa bukti. Hanya untuk kondisi pembanding."@id .
+ev:targets a owl:ObjectProperty ; rdfs:label "menargetkan"@id ;
+    rdfs:comment "Proyeksi langsung dari stones:Relationship ber-relationshipType targets, tanpa bukti. Hanya untuk kondisi pembanding."@id .

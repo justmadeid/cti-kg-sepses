@@ -1,0 +1,13 @@
+# EXP-11 cq07-usulan (6 Desember 2026). Saringan tingkat bukti tersimpan
+PREFIX stones: <https://cyberterrain.org/ns/stones#>
+PREFIX ev: <http://example.org/tesis/ev#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX cve: <http://w3id.org/sepses/vocab/ref/cve#>
+PREFIX cwe: <http://w3id.org/sepses/vocab/ref/cwe#>
+PREFIX capec: <http://w3id.org/sepses/vocab/ref/capec#>
+PREFIX kev: <http://w3id.org/sepses/vocab/ref/kev#>
+PREFIX r: <http://w3id.org/sepses/resource/cve/>
+SELECT DISTINCT ?cve ?aktor WHERE { ?c kev:hasEntry ?e ; dct:identifier ?cve . ?e kev:knownRansomwareCampaignUse "Known" .
+  ?rel a ev:EvidencedRelationship ; stones:sourceRef ?a ; stones:targetRef ?c ; stones:relationshipType "targets" ; ev:evidenceLevel ?tingkat .
+  FILTER(?tingkat IN (ev:B1, ev:B2, ev:B3)) ?a a stones:IntrusionSet ; stones:name ?aktor . } ORDER BY ?cve ?aktor

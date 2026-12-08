@@ -1,0 +1,26 @@
+{
+  "name": "sepses-opencti-web",
+  "version": "1.0.0",
+  "description": "Contoh implementasi: OpenCTI sebagai graf tertaut SEPSES (tahap 1)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "data": "python3 scripts/build_data.py",
+    "uji": "node scripts/uji_angka.mjs",
+    "siapkan": "python3 scripts/build_data.py ../Research-tesis && node scripts/uji_angka.mjs && python3 scripts/build_data.py ../Research-tesis"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "^3.12.2",
+    "cytoscape": "^3.35.0",
+    "oxigraph": "^0.5.13"
+  },
+  "devDependencies": {
+    "@types/cytoscape": "^3.21.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}

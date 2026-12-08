@@ -1,0 +1,196 @@
+{
+ "sumber": "EXP-11, ruang kerja tesis, keluaran 6 Desember 2026",
+ "laporan_sampel": 19,
+ "triple": {
+  "opencti": 105955,
+  "bukti": 56202,
+  "sepses": 140186,
+  "tbox": 4261
+ },
+ "kueri": [
+  {
+   "berkas": "a1-multilaporan.rq",
+   "jenis": "aturan"
+  },
+  {
+   "berkas": "a2-multidomain.rq",
+   "jenis": "aturan"
+  },
+  {
+   "berkas": "a3-kandidat-capec.rq",
+   "jenis": "aturan"
+  },
+  {
+   "berkas": "a3-kandidat-cpe.rq",
+   "jenis": "aturan"
+  },
+  {
+   "berkas": "a4-perlu-ditinjau.rq",
+   "jenis": "aturan"
+  },
+  {
+   "berkas": "cq01-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq01-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq02-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq02-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq03-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq03-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq04-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq04-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq05-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq05-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq06-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq06-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq07-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq07-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq09-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq09-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq10-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq10-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq11-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq11-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq12-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq12-usulan.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq12b-produk.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq13-setia.rq",
+   "jenis": "cq"
+  },
+  {
+   "berkas": "cq13-usulan.rq",
+   "jenis": "cq"
+  }
+ ],
+ "sha256_sumber": {
+  "abox-entitas.nt": "1b4a9514621288c3d0cd505509d0b2bd9594149216a78fa54f32bcefd62d46bc",
+  "bukti-entitas.nt": "77af7cfa976a4d952ec5076d87844bed9b2b73e45d10126163c5d1f64e564ab1",
+  "sepses.nt": "859ad0b20466e7e142bc6aaec09765e02432a43c68abd80bfcf4fa4c1c6f457a",
+  "tautan.nt": "6a57831082db98b009720015f9a0c65774026c79f0cc1c2843ec046303f78e52",
+  "tbox.nt": "0d990ac242209f7e9cc6f78776ec4045ab745b00bb20005a5fed69d29c0236b3",
+  "sampel.nt": "d7d0b7f9e9a1a31d274ac4d1bfb41de577b4fc88d9b93e441bccf39aea56b4ac",
+  "aturan/a1-multilaporan.rq": "4cc457007e133ae485b7cd9366a4ebb22203bea90e783d286240561ec883c949",
+  "aturan/a2-multidomain.rq": "5ad2f9aaad3ec3c01782a131b0150ed589dc384735cec3ac700a5386ae3e68e8",
+  "aturan/a3-kandidat-capec.rq": "0f8efab6f4acd92a783c5f79306d49873b3391a738e75a3bc777dda6cfae2e59",
+  "aturan/a3-kandidat-cpe.rq": "630d8d1dd5ce924bf204cdb942708fb8503db95491dac7dbdf232777e856b314",
+  "aturan/a4-perlu-ditinjau.rq": "0e78b7d3d917b7862b585303910d79c2c7a5cb95bd770fae282680d597e38a78",
+  "cq/cq01-setia.rq": "cc16fcde94bbf2c60decab9e8a21747fbae595056ad4e1ab2c726fcf55e3dd9e",
+  "cq/cq01-usulan.rq": "00e0c26261100e40475bee315af2ea6fc1cb5a4493eed5875fc907ca2ccd7358",
+  "cq/cq02-setia.rq": "7b917647a5888a3c7bdc4073aa0f9aa9ab73e29b0b661fbb0a1e32db3b77d5e6",
+  "cq/cq02-usulan.rq": "e91ef89cf5bd7ae48944dff1e33c973c867952d13d198f2c9d86af38450ea339",
+  "cq/cq03-setia.rq": "44f52290c4f79feaf3ee135527a61b4243f7a3003adc7f113acd15c58bab50da",
+  "cq/cq03-usulan.rq": "57d35bfc540f4eb74e09382caf42d33bf5d6027aca6613945064b282cc66d98d",
+  "cq/cq04-setia.rq": "d830d6059f4423b16ca58265392530e8323115d8cc903cb0b9afbc1c5868f314",
+  "cq/cq04-usulan.rq": "3a6173b560a3302eb710a5903b01596da0023924fe560869c48b6dc4bdfd5cce",
+  "cq/cq05-setia.rq": "78c92b8ee58972b9192df131841eb85944a9570c73ca367b953413808e285d2c",
+  "cq/cq05-usulan.rq": "68b68088ced9156e496f3e2dab9f11f538083eb8629b2f66020c1dbd38310c06",
+  "cq/cq06-setia.rq": "bbe0be58eda08a9c16e0b88c0c32c001891639fda948e473e29a54f5814e8aac",
+  "cq/cq06-usulan.rq": "f6b6d83d4e29c025bb96ef8acf5d6bbe5ec6f8584a3ed3addb12bd9369986cc1",
+  "cq/cq07-setia.rq": "f6c42300ab82ba8b3e6cc428c4cc745416f20879453374e9a3509ca4ab17248b",
+  "cq/cq07-usulan.rq": "2820f3827cb4e3f8f5590d83c4f3754651bdf3387de422c04c5ab48ff550afc5",
+  "cq/cq09-setia.rq": "1c48ae2898278d16f338d6348394b2358a529841a4d110fc8373120f7fb5e2de",
+  "cq/cq09-usulan.rq": "d0f00d18e2fa017803315ac2709745357a53f598dd8adf0cc75585a842d13c0f",
+  "cq/cq10-setia.rq": "92120c7173be9147398a9912d5a13440ee9650aee068376ec8a52e6d56744bf8",
+  "cq/cq10-usulan.rq": "e6759c2c30a9dc2e893874f4afcad45e2a0f7ff07e2eaf4c2f65de3698efaec3",
+  "cq/cq11-setia.rq": "717cfaeee7bfa99b852fdc3817e922226c8771cc92478355b2b4deb356750e2e",
+  "cq/cq11-usulan.rq": "7f83afabc00c88afbb4982c5ee081936985b4a089a186caf5ce38604dad0d750",
+  "cq/cq12-setia.rq": "a3fa5252da64f311e268c7491f300b83682f410ad7eb3bd646657f9cdacf1ec8",
+  "cq/cq12-usulan.rq": "dada066832847d97ac54f5b5548636b2ddaa1864c28326a7aaaa2c1c7a84620a",
+  "cq/cq12b-produk.rq": "211df0e78b372491ae2513e9cc5401f93fa42447549f831da3b8916afde60b90",
+  "cq/cq13-setia.rq": "a530899d0fd4e55df41bc0a2e512eddca745c845eabc56b01a96522f53d1cc32",
+  "cq/cq13-usulan.rq": "8848c166477a7c7685cf20ea96212944de2235be98708566c7614fc22d9a1314",
+  "ontology/beta/ev-0.2.ttl": "3a86ac0f5d22c3583b7b0b66d06f7a9e29953ef6e5a5b7ac1f5bb062e52ca85b",
+  "ontology/beta/octi.ttl": "ab9060362e32384e7df6403551c012846983c3c78034a44c38f3f809b39bf594",
+  "ontology/beta/bentuk-beta.ttl": "12d77fe3d772709b991314b1b3ef02c90bf8c679b2a6ab7828c94c130987362c",
+  "sampel.json": "9a528f10cc624720abb05ddfcba63eafc902235c01dfce5b012086a33405b4fb"
+ },
+ "berkas": {
+  "bukti.nt.gz": {
+   "byte": 555678,
+   "sha256": "780a9d2d528639d0484b672f04d1a25d403681ae59889f67f1cca3eaf7eb9ac0"
+  },
+  "opencti.nt.gz": {
+   "byte": 1078687,
+   "sha256": "fe24437dee1f1a63f982b229b3b2e1a850a4a5a9b91a5c1a7989a79d5603b052"
+  },
+  "sepses.nt.gz": {
+   "byte": 2325223,
+   "sha256": "c3483ca9e19877569e709d8e9541ee540f00b320e462d66a02c091f82bc91ad4"
+  },
+  "tbox.nt.gz": {
+   "byte": 64633,
+   "sha256": "6655489ed6018d037ee01cfea46dfdd7add91c1ffb8bd3b27dd3611a55461e57"
+  },
+  "turunan.nt.gz": {
+   "byte": 190550,
+   "sha256": "47b3973e4d7ba432a593dd7dbe4154b15be554c97c36d979493f33165a5fcc95"
+  }
+ }
+}

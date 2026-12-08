@@ -1,0 +1,41 @@
+# Tipe observabel OpenCTI di luar STIX 2.1 — T-box beta, 3 Desember 2026 (EXP-10, DEC-014 K3)
+# Dasar: telaah cakupan STONES (ontology/telaah-stones/telaah-cakupan-stones-2026-12-03.md), bagian 1 dan 3.
+# Mengikuti pola STONES: kelas observabel didefinisikan setara dengan StixObject yang stixType-nya bernilai tertentu.
+# Namespace sementara sampai keputusan namespace bersama tim SEPSES (DEC-013, DEC-014 K6).
+
+@prefix octi:   <http://example.org/tesis/octi#> .
+@prefix stones: <https://cyberterrain.org/ns/stones#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+
+<http://example.org/tesis/octi> a owl:Ontology ;
+    rdfs:label "Perluasan STONES untuk tipe dan properti khusus OpenCTI"@id ;
+    owl:imports <https://cyberterrain.org/ns/stones/0.3.1> ;
+    owl:versionInfo "0.1-beta" ;
+    dct:created "2026-12-03"^^xsd:date .
+
+octi:HostnameObject a owl:Class ;
+    rdfs:subClassOf stones:StixCyberobservableObject ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( stones:StixObject
+                          [ a owl:Restriction ; owl:onProperty stones:stixType ; owl:hasValue "hostname" ] ) ] ;
+    skos:prefLabel "Hostname Object" ;
+    skos:definition "Nama host yang dicatat OpenCTI sebagai observabel tersendiri. Tidak ada di STIX 2.1; berbeda dari domain-name karena tidak harus terdaftar di DNS publik."@id ;
+    rdfs:comment "(OpenCTI: hostname)" .
+
+octi:CryptocurrencyWalletObject a owl:Class ;
+    rdfs:subClassOf stones:StixCyberobservableObject ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( stones:StixObject
+                          [ a owl:Restriction ; owl:onProperty stones:stixType ; owl:hasValue "cryptocurrency-wallet" ] ) ] ;
+    skos:prefLabel "Cryptocurrency Wallet Object" ;
+    skos:definition "Alamat dompet mata uang kripto yang dicatat OpenCTI sebagai observabel. Tidak ada di STIX 2.1."@id ;
+    rdfs:comment "(OpenCTI: cryptocurrency-wallet)" .
+
+octi:score a owl:DatatypeProperty ;
+    rdfs:domain stones:StixObject ;
+    rdfs:range xsd:integer ;
+    skos:prefLabel "score" ;
+    skos:definition "Skor 0–100 yang diberikan OpenCTI pada indikator atau observabel. Bukan keyakinan (confidence) STIX."@id ;
+    rdfs:comment "(OpenCTI: score, tingkat atas atau di dalam extensions)" .

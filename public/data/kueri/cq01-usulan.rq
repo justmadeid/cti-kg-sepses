@@ -1,0 +1,18 @@
+# EXP-11 cq01-usulan (6 Desember 2026). Lewat simpul kemunculan, dengan tingkat bukti
+PREFIX stones: <https://cyberterrain.org/ns/stones#>
+PREFIX ev: <http://example.org/tesis/ev#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX cve: <http://w3id.org/sepses/vocab/ref/cve#>
+PREFIX cwe: <http://w3id.org/sepses/vocab/ref/cwe#>
+PREFIX capec: <http://w3id.org/sepses/vocab/ref/capec#>
+PREFIX kev: <http://w3id.org/sepses/vocab/ref/kev#>
+PREFIX r: <http://w3id.org/sepses/resource/cve/>
+SELECT ?terbit ?aktor ?judul ?tingkat WHERE {
+  ?rel a ev:EvidencedRelationship ; stones:sourceRef ?a ; stones:targetRef r:CVE-2025-8088 ;
+       stones:relationshipType "targets" ; ev:evidenceLevel ?tingkat .
+  ?occ ev:occurrenceOf ?rel ; ev:reportedIn ?lap .
+  ?a a stones:IntrusionSet ; stones:name ?aktor .
+  ?lap stones:name ?judul ; stones:published ?pub .
+  BIND(SUBSTR(STR(?pub), 1, 10) AS ?terbit)
+} ORDER BY ?terbit ?aktor

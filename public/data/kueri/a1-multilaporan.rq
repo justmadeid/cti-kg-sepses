@@ -1,0 +1,26 @@
+# EXP-11: disalin dari code/queries/exp10/aturan; ditambah `?r stones:targetRef ?o . ?o a stones:Vulnerability` karena
+# A-box EXP-11 juga memuat relasi kelompok -> lokasi/sektor (aturan A1/A2 adalah untuk relasi penyerang-CVE, Tabel 3.2).
+# EXP-10: ditulis ulang dari poc-relasi-berbukti/kueri/aturan/a1-multilaporan.rq untuk T-box beta (STONES + ev: 0.2, DEC-014 K2).
+# Relasi penyerang-CVE dengan kappa >= 2 (kappa kini sifat relasi, dihitung dari stones:objectRefs).
+PREFIX stones: <https://cyberterrain.org/ns/stones#>
+PREFIX ev: <http://example.org/tesis/ev#>
+PREFIX exp: <http://example.org/tesis/exp#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cve: <http://w3id.org/sepses/vocab/ref/cve#>
+PREFIX cwe: <http://w3id.org/sepses/vocab/ref/cwe#>
+PREFIX capec: <http://w3id.org/sepses/vocab/ref/capec#>
+PREFIX cpe: <http://w3id.org/sepses/vocab/ref/cpe#>
+PREFIX kev: <http://w3id.org/sepses/vocab/ref/kev#>
+PREFIX r: <http://w3id.org/sepses/resource/cve/>
+PREFIX res: <http://example.org/tesis/resource/>
+CONSTRUCT { ?p a ev:PairStatus ; ev:statusOf ?r ; ev:status ev:MultiReport ; ev:rule ev:A1 ; prov:wasDerivedFrom ?x }
+WHERE {
+  ?r a ev:EvidencedRelationship ; stones:relationshipType "targets" ; stones:sourceRef ?s ; ev:corroboration ?k .
+  ?s a stones:IntrusionSet .
+  ?r stones:targetRef ?o . ?o a stones:Vulnerability .
+  FILTER(?k >= 2)
+  ?x ev:occurrenceOf ?r .
+  BIND(IRI(CONCAT(STR(res:), "status/multilaporan/", ENCODE_FOR_URI(STR(?r)))) AS ?p)
+}

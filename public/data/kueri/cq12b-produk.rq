@@ -1,0 +1,28 @@
+# EXP-11 cq12b-produk (6 Desember 2026). CQ12 dengan titik masuk produk, bukan CVE.
+# Pertanyaan analis: "Kelompok penyerang mana yang dilaporkan menargetkan kerentanan pada produk saya,
+# dan seberapa kuat buktinya?" Jawaban adalah relasi terlapor, bukan ramalan ancaman.
+# Masukan: potongan nama produk sesuai label CPE SEPSES (vendor-produk), diisi pada VALUES.
+# Catatan: CPE di SEPSES hanya membawa rdfs:label (sama dengan ekor IRI), tanpa properti vendor/produk,
+# sehingga produk dicocokkan lewat label. Bentuk IRI CPE bergantung versi SEPSES (cuplikan 6 Desember 2026).
+PREFIX stones: <https://cyberterrain.org/ns/stones#>
+PREFIX ev: <http://example.org/tesis/ev#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX cve: <http://w3id.org/sepses/vocab/ref/cve#>
+PREFIX kev: <http://w3id.org/sepses/vocab/ref/kev#>
+SELECT ?aktor ?cve (MAX(?tk) AS ?tingkat) (MAX(?k) AS ?kappa) (MAX(?v) AS ?nu)
+       (SAMPLE(?rw) AS ?kev_ransomware) (COUNT(DISTINCT ?lap) AS ?laporan) (MAX(?terbit) AS ?terakhir)
+WHERE {
+  VALUES ?produk { "tp-link-archer_ax21" }
+  ?cpe a <http://w3id.org/sepses/vocab/ref/cpe#CPE> ; rdfs:label ?lbl .
+  FILTER(CONTAINS(LCASE(STR(?lbl)), ?produk))
+  ?c cve:hasCPE ?cpe ; dct:identifier ?cve .
+  ?rel a ev:EvidencedRelationship ; stones:sourceRef ?a ; stones:targetRef ?c ; stones:relationshipType "targets" ;
+       ev:evidenceLevel ?lv ; ev:corroboration ?k ; ev:sourceDomainDiversity ?v .
+  ?a a stones:IntrusionSet ; stones:name ?aktor .
+  ?o ev:occurrenceOf ?rel ; ev:reportedIn ?lap . ?lap stones:published ?terbit .
+  OPTIONAL { ?c kev:hasEntry ?e . ?e kev:knownRansomwareCampaignUse ?rw }
+  BIND(STRAFTER(STR(?lv), "#") AS ?tk)
+}
+GROUP BY ?aktor ?cve
+ORDER BY DESC(?tingkat) DESC(?kappa) ?aktor ?cve
