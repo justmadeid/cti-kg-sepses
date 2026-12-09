@@ -1,6 +1,7 @@
 import cytoscape from "cytoscape";
 import "./style.css";
 import { DAFTAR_CQ, ATURAN, PETA } from "./isi";
+import type { tampilFG } from "./fg";
 
 // ---------------------------------------------------------------- worker
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
@@ -62,17 +63,43 @@ document.querySelectorAll<HTMLButtonElement>("nav button").forEach((b) =>
   b.addEventListener("click", () => {
     document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("aktif", x === b));
     document.querySelectorAll("main > section").forEach((s) => s.classList.toggle("tampak", s.id === b.dataset.tab));
-    if (b.dataset.tab === "graf") cy?.resize();
+    if (b.dataset.tab === "graf") { cy?.resize(); fg?.pas(); }
   }));
 
 // ---------------------------------------------------------------- graf
 let cy: cytoscape.Core | undefined;
+let fg: ReturnType<typeof tampilFG> | undefined;
+let penampil: "cy" | "fg" = (localStorage.getItem("penampil") as "cy" | "fg") || "cy";
+let elTerakhir: cytoscape.ElementDefinition[] = [];
 let lapisan = 1;
 const WARNA: Record<string, string> = {
-  IntrusionSet: "#c0392b", Malware: "#8e44ad", AttackPattern: "#2471a3", Vulnerability: "#d68910",
-  Report: "#566573", Location: "#1e8449", Identity: "#117a65", CWE: "#a04000", Technique: "#1a5276", lain: "#7f8c8d",
+  IntrusionSet: "#e03131", Malware: "#9c36b5", AttackPattern: "#1c7ed6", Vulnerability: "#f08c00",
+  Report: "#495057", Location: "#2f9e44", Identity: "#0c8599", CWE: "#c2255c", Technique: "#1864ab", lain: "#868e96",
 };
-const WARNA_TINGKAT: Record<string, string> = { B0: "#b3b6b7", B1: "#2e86c1", B2: "#1e8449", B3: "#7d3c98" };
+const NAMA_KELAS: Record<string, string> = {
+  IntrusionSet: "Kelompok penyerang", Malware: "Malware", AttackPattern: "Teknik", Vulnerability: "CVE", Report: "Laporan",
+  Location: "Lokasi", Identity: "Identitas", CWE: "CWE · SEPSES", "SEPSES ATT&CK": "ATT&CK · SEPSES", lain: "Lainnya",
+};
+const WARNA_TINGKAT: Record<string, string> = { B0: "#ced4da", B1: "#4dabf7", B2: "#37b24d", B3: "#7048e8" };
+const KETERANGAN_LAPISAN: Record<number, string> = {
+  1: "Lapisan 1 · STIX dari OpenCTI sebagai RDF (STONES 0.3.1), persis seperti yang dibuat konektor AlienVault.",
+  2: "Lapisan 2 · ditambah SEPSES: CVE memakai IRI SEPSES, entitas ATT&CK ditautkan dengan owl:sameAs, ditambah CWE, KEV, dan CPE.",
+  3: "Lapisan 3 · ditambah bukti (usulan): warna garis = tingkat B0–B3, tebal garis = κ (jumlah laporan dari 1.691).",
+};
+
+function legenda() {
+  const tt = (k: string, kotak = false) => `<span class="kel"><span class="tt${kotak ? " kotak" : ""}" style="--w:${WARNA[k]}"></span>${NAMA_KELAS[k]}</span>`;
+  const isi = ["IntrusionSet", "Malware", "AttackPattern", "Vulnerability", "Location", "Identity"].map((k) => tt(k));
+  if (lapisan >= 2) isi.push(`<span class="pisah"></span>`,
+    `<span class="kel"><span class="tt kotak" style="--w:${WARNA.Technique}"></span>ATT&amp;CK · SEPSES</span>`, tt("CWE", true),
+    `<span class="kel"><span class="tt" style="--w:#fff;box-shadow:inset 0 0 0 2px ${"#c92a2a"}"></span>KEV</span>`);
+  if (lapisan === 3) isi.push(`<span class="pisah"></span>`,
+    ...Object.entries(WARNA_TINGKAT).map(([t, w]) => `<span class="kel"><span class="gr" style="--w:${w}"></span>${t}</span>`));
+  $("#legenda").innerHTML = isi.join("");
+  $("#keterangan-lapisan").textContent = KETERANGAN_LAPISAN[lapisan];
+}
+const KOSONG = `<div class="kosong"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="9" r="2.5"/><circle cx="11" cy="18" r="2.5"/><path d="M8.4 7.5l7.2 1.2M7.2 9.2l2.7 6.6M16.6 11l-4.1 5"/></svg>
+  <div>Klik simpul atau garis<br>untuk melihat rinciannya.</div></div>`;
 
 async function isiFokus() {
   const [kel, cve, lap] = await Promise.all([
@@ -130,7 +157,7 @@ async function gambar() {
   tepi.forEach(([rel, s, t, j, lv, k]) => {
     const tk = lv ? pendek(lv) : "";
     el.push({ data: { id: rel, source: s, target: t, label: lapisan === 3 ? `${j} · ${tk} κ=${k}` : j,
-      warna: tk ? WARNA_TINGKAT[tk] || "#999" : "#aab", lebar: tk ? 1 + Math.min(Number(k), 6) : 1.5, putus: 0 } });
+      warna: tk ? WARNA_TINGKAT[tk] || "#adb5bd" : "#ced4da", lebar: tk ? 1 + Math.min(Number(k), 6) * 0.8 : 1.2, putus: 0, tingkat: tk, kappa: k, jenis: j } });
   });
 
   // lapisan 2-3: sambungan SEPSES
@@ -144,52 +171,97 @@ async function gambar() {
     for (const [x, y, yl, j] of sep.rows) {
       if (!el.some((e) => e.data.id === y)) el.push({ data: { id: y, label: (j === "sameAs" ? "ATT&CK: " : "") + (yl || pendek(y)),
         warna: j === "sameAs" ? WARNA.Technique : WARNA.CWE, kelas: j === "sameAs" ? "SEPSES ATT&CK" : "CWE", fokus: 0, sepses: 1 } });
-      el.push({ data: { id: x + "→" + y, source: x, target: y, label: j, warna: "#5d6d7e", lebar: 1, putus: 1 } });
+      el.push({ data: { id: x + "→" + y, source: x, target: y, label: j, warna: "#adb5bd", lebar: 1, putus: 1 } });
     }
     for (const [x, rw, tgl, n] of kev.rows) {
       const e = el.find((e) => e.data.id === x);
-      if (e) { e.data.kev = rw ? 1 : 0; e.data.rw = rw === "Known" ? 1 : 0; e.data.label += rw ? ` [KEV${rw === "Known" ? ", ransomware" : ""}]` : ""; e.data.cpe = n; e.data.kevtgl = tgl; }
+      if (e) { e.data.kev = rw ? 1 : 0; e.data.rw = rw === "Known" ? 1 : 0;  e.data.cpe = n; e.data.kevtgl = tgl; }
     }
   }
 
-  cy?.destroy();
-  cy = cytoscape({
-    container: $("#kanvas"), elements: el, wheelSensitivity: 0.3,
-    style: [
-      { selector: "node", style: { "background-color": "data(warna)", label: "data(label)", "font-size": 9, color: "#222",
-        "text-valign": "bottom", "text-margin-y": 3, width: 14, height: 14, "text-wrap": "ellipsis", "text-max-width": "140px" } },
-      { selector: "node[fokus = 1]", style: { width: 26, height: 26, "font-size": 12, "font-weight": "bold" } },
-      { selector: "node[sepses = 1]", style: { shape: "round-rectangle" } },
-      { selector: "node[kev = 1]", style: { "border-width": 3, "border-color": "#922b21" } },
-      { selector: "node[rw = 1]", style: { "border-width": 5, "border-style": "double" } },
-      { selector: "edge", style: { width: "data(lebar)", "line-color": "data(warna)", "target-arrow-color": "data(warna)",
-        "target-arrow-shape": "triangle", "arrow-scale": 0.6, "curve-style": "bezier", label: "", "font-size": 7, opacity: 0.8 } },
-      { selector: "edge[putus = 1]", style: { "line-style": "dashed" } },
-      { selector: "edge:selected, edge.sorot", style: { label: "data(label)", opacity: 1, "z-index": 9 } },
-      { selector: "node:selected", style: { "border-width": 3, "border-color": "#000" } },
-    ],
-    layout: { name: "cose", animate: false, nodeRepulsion: () => 9000, idealEdgeLength: () => 70 } as any,
-  });
-  cy.on("tap", "node", (e) => rinci(e.target.id(), e.target.data()));
-  cy.on("tap", "edge", (e) => rinci(e.target.id(), e.target.data()));
-  cy.on("mouseover", "node", (e) => e.target.connectedEdges().addClass("sorot"));
-  cy.on("mouseout", "node", (e) => e.target.connectedEdges().removeClass("sorot"));
+  elTerakhir = el;
+  tampilkan();
 
   const ms = Math.round(performance.now() - t0);
   const nama_f = $<HTMLSelectElement>("#fokus").selectedOptions[0]?.text || "";
-  $("#ringkas").innerHTML = `<b>${esc(nama_f)}</b>: ${angka(total)} relasi${laporan ? " dimuat laporan ini" : ""}` +
-    (lapisan === 3 ? `, ${angka(total_b1)} di antaranya B1 ke atas (${total ? Math.round((100 * total_b1) / total) : 0}%)` : "") +
-    `. Ditampilkan ${angka(tepi.length)} relasi, ${angka(simpul.size)} simpul${terpotong ? " (dipotong; naikkan batas atau saring jenis)" : ""}. ${ms} ms.`;
-  $("#rinci").innerHTML = `<p class="redup">Klik simpul atau garis untuk melihat rinciannya.</p>`;
+  const chip = (n: string | number, t: string) => `<span class="chip"><b>${typeof n === "number" ? angka(n) : n}</b>${t}</span>`;
+  $("#ringkas").innerHTML = `<span class="chip judul">${esc(nama_f)}</span>` +
+    chip(total, laporan ? "relasi di laporan ini" : "relasi") +
+    (lapisan === 3 ? chip(`${angka(total_b1)} (${total ? Math.round((100 * total_b1) / total) : 0}%)`, "B1 ke atas") : "") +
+    chip(simpul.size, "simpul") + chip(`${ms} ms`, "") +
+    (terpotong ? `<span class="chip peringatan">Ditampilkan ${angka(tepi.length)} relasi; naikkan batas atau saring jenis</span>` : "");
+  $("#rinci").innerHTML = KOSONG;
+  legenda();
+}
+
+// Satu data, dua penampil: Cytoscape (bawaan) atau force-graph (inti react-force-graph-2d).
+let giliran = 0;
+async function tampilkan() {
+  const ini = ++giliran;
+  cy?.destroy(); cy = undefined;
+  fg?.hancurkan(); fg = undefined;
+  $("#kanvas").innerHTML = "";
+  document.querySelectorAll<HTMLButtonElement>("#penampil button").forEach((b) => b.classList.toggle("aktif", b.dataset.p === penampil));
+  if (penampil === "fg") {
+    // dimuat saat dipilih saja, supaya bundel awal tetap kecil
+    const { tampilFG } = await import("./fg");
+    if (ini === giliran) fg = tampilFG($("#kanvas"), elTerakhir as any, rinci);
+  }
+  else tampilCy(elTerakhir);
+}
+
+function tampilCy(el: cytoscape.ElementDefinition[]) {
+  cy = cytoscape({
+    container: $("#kanvas"), elements: el, wheelSensitivity: 0.3,
+    style: [
+      { selector: "node", style: { "background-color": "data(warna)", label: "data(label)", "font-size": 9, color: "#343a40",
+        "font-family": "Inter, ui-sans-serif, system-ui, sans-serif", "text-valign": "bottom", "text-margin-y": 4,
+        width: 13, height: 13, "border-width": 2, "border-color": "#fff", "text-wrap": "ellipsis", "text-max-width": "120px",
+        "text-background-color": "#fff", "text-background-opacity": 0.75, "text-background-padding": "1px", "min-zoomed-font-size": 6 } },
+      { selector: "node[fokus = 1]", style: { width: 28, height: 28, "font-size": 12, "font-weight": 600, color: "#111827", "border-width": 4,
+        "border-color": "#fff", "underlay-color": "data(warna)", "underlay-opacity": 0.18, "underlay-padding": 6, "underlay-shape": "ellipse" } },
+      { selector: "node[sepses = 1]", style: { shape: "round-rectangle", width: 12, height: 12 } },
+      { selector: "node[kev = 1]", style: { "border-width": 3, "border-color": "#c92a2a" } },
+      { selector: "node[rw = 1]", style: { "border-width": 5, "border-style": "double" } },
+      { selector: "edge", style: { width: "data(lebar)", "line-color": "data(warna)", "target-arrow-color": "data(warna)",
+        "target-arrow-shape": "triangle", "arrow-scale": 0.55, "curve-style": "bezier", label: "", "font-size": 8, color: "#495057",
+        "text-background-color": "#fff", "text-background-opacity": 0.9, "text-background-padding": "2px", opacity: 0.75 } },
+      { selector: "edge[putus = 1]", style: { "line-style": "dashed", "line-dash-pattern": [4, 3] } },
+      { selector: "node[tampil = 0]", style: { label: "" } },
+      { selector: "node.sorot", style: { label: "data(label)", "z-index": 9 } },
+      { selector: ".redam", style: { opacity: 0.12 } },
+      { selector: "edge:selected, edge.sorot", style: { label: "data(label)", opacity: 1, "z-index": 9 } },
+      { selector: "node:selected", style: { "border-color": "#111827", "border-width": 3 } },
+    ],
+    layout: { name: "cose", animate: false, nodeRepulsion: () => 12000, idealEdgeLength: () => 80, padding: 60 } as any,
+  });
+  // label: simpul fokus, simpul bersambungan banyak, dan semua bila grafnya kecil; sisanya saat disorot
+  const sedikit = cy.nodes().length <= 45;
+  cy.nodes().forEach((n) => { n.data("tampil", sedikit || n.data("fokus") === 1 || n.degree(false) >= 3 ? 1 : 0); });
+  cy.on("tap", "node", (e) => rinci(e.target.id(), e.target.data()));
+  cy.on("tap", "edge", (e) => rinci(e.target.id(), e.target.data()));
+  cy.on("mouseover", "node", (e) => {
+    const n = e.target.closedNeighborhood();
+    cy!.elements().not(n).addClass("redam");
+    n.addClass("sorot");
+  });
+  cy.on("mouseout", "node", () => cy!.elements().removeClass("redam sorot"));
 }
 
 async function rinci(iri: string, d: any) {
-  const isi: string[] = [`<h3>${esc(d.label || pendek(iri))}</h3>`];
-  if (iri.includes("→")) { $("#rinci").innerHTML = isi.join("") + `<p>Tautan ${esc(d.label)} ke SEPSES.</p>`; return; }
+  const tepi = d.source !== undefined;
+  const jenis = tepi ? (iri.includes("→") ? "Tautan SEPSES" : "Relasi") : NAMA_KELAS[d.kelas] || d.kelas;
+  const isi: string[] = [`<span class="jenis"><i style="--w:${d.warna}"></i>${esc(jenis)}</span><h3>${esc(tepi && !iri.includes("→") ? d.jenis : d.label || pendek(iri))}</h3>`];
+  if (iri.includes("→")) { $("#rinci").innerHTML = isi.join("") + `<p class="redup">Tautan <code>${esc(d.label)}</code> dari entitas OpenCTI ke SEPSES.</p>`; return; }
   isi.push(`<p class="iri">${esc(iri)}</p>`);
-  if (d.cpe !== undefined) isi.push(`<p>SEPSES: ${d.cpe} CPE${d.kev ? `; KEV sejak ${esc(d.kevtgl)}` : "; tidak di KEV"}</p>`);
+  const fakta: string[] = [];
+  if (d.tingkat) fakta.push(`<span class="lencana" style="background:${WARNA_TINGKAT[d.tingkat]}22;color:#343a40">${d.tingkat}</span>`, `<span class="lencana">κ = ${esc(String(d.kappa))}</span>`);
+  if (d.cpe !== undefined) fakta.push(`<span class="lencana">${angka(Number(d.cpe))} CPE</span>`,
+    d.kev ? `<span class="lencana kev">KEV sejak ${esc(String(d.kevtgl).slice(0, 10))}${d.rw ? " · ransomware" : ""}</span>` : `<span class="lencana">tidak di KEV</span>`);
+  if (fakta.length) isi.push(`<div class="fakta">${fakta.join("")}</div>`);
+  isi.push(`<h4>Properti</h4>`);
   const sifat = await pilih(`SELECT ?p ?o WHERE { <${iri}> ?p ?o } LIMIT 60`, lapisan);
-  isi.push(tabel({ ...sifat, rows: sifat.rows.map(([p, o]) => [pendek(p), o]) }, 60));
+  isi.push(tabel({ ...sifat, vars: ["properti", "nilai"], rows: sifat.rows.map(([p, o]) => [pendek(p), o]) }, 60));
   // A9: laporan asal dan URL-nya
   const url = await pilih(`SELECT ?sumber ?url WHERE { <${iri}> stones:externalReferences ?e . ?e stones:url ?url . OPTIONAL { ?e stones:sourceName ?sumber } }`, 1);
   if (url.rows.length) isi.push(`<h4>Rujukan eksternal</h4><ul>${url.rows.map(([s, u]) => `<li>${esc(s)}: <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></li>`).join("")}</ul>`);
@@ -207,18 +279,26 @@ document.querySelectorAll<HTMLButtonElement>("#lapisan button").forEach((b) =>
   b.addEventListener("click", () => {
     lapisan = Number(b.dataset.l);
     document.querySelectorAll("#lapisan button").forEach((x) => x.classList.toggle("aktif", x === b));
-    $("#opsib1").style.visibility = lapisan === 3 ? "visible" : "hidden";
+    $("#opsib1").hidden = lapisan !== 3;
     gambar();
   }));
 ["#fokus", "#jenis", "#batas", "#hanyab1"].forEach((s) => $(s).addEventListener("change", gambar));
+document.querySelectorAll<HTMLButtonElement>("#penampil button").forEach((b) =>
+  b.addEventListener("click", () => {
+    if (b.dataset.p === penampil) return;
+    penampil = b.dataset.p as "cy" | "fg";
+    localStorage.setItem("penampil", penampil);
+    tampilkan();
+    $("#rinci").innerHTML = KOSONG;
+  }));
 
 // ---------------------------------------------------------------- kueri
 function siapkanKueri() {
   $("#daftar-cq").innerHTML = DAFTAR_CQ.map((c, i) => `<div class="kartu">
-    <div class="kepala"><b>${c.kode}</b> ${esc(c.tanya)} <span class="label">${esc(c.perlu)}</span></div>
-    ${c.berkas === "cq12b-produk" ? `<label>Produk (potongan label CPE): <input id="produk" value="tp-link-archer_ax21"></label>` : ""}
-    <button data-i="${i}" class="jalan">Jalankan</button>
-    <div class="hasil" id="hasil-${i}"></div></div>`).join("");
+    <div class="kepala"><span class="kode">${c.kode}</span><span class="tanya">${esc(c.tanya)}</span>
+      <span class="aksi"><span class="label">${esc(c.perlu)}</span><button data-i="${i}" class="jalan utama">Jalankan</button></span></div>
+    ${c.berkas === "cq12b-produk" ? `<label class="produk">Produk (potongan label CPE) <input id="produk" value="tp-link-archer_ax21"></label>` : ""}
+    <div class="badan" id="hasil-${i}"></div></div>`).join("");
   document.querySelectorAll<HTMLButtonElement>(".jalan").forEach((b) => b.addEventListener("click", () => jalankanCQ(Number(b.dataset.i))));
 }
 
@@ -233,9 +313,9 @@ async function jalankanCQ(i: number) {
     try {
       const h = await panggil<Hasil>("pilih", { q, lapisan: lp });
       const id = `u${i}-${berkas}`;
-      bagian.push(`<div class="kolom"><h4>${judul} <span class="redup">· ${h.rows.length} baris · ${h.ms} ms</span></h4>
+      bagian.push(`<div class="kolom"><h4>${judul} <span class="redup">· ${angka(h.rows.length)} baris · ${h.ms} ms</span></h4>
         <p class="redup">${catatan}</p>${tabel(h, 50)}
-        <button id="${id}-csv">Unduh CSV</button> <button id="${id}-rq">Unduh kueri</button>
+        <div class="tombol"><button id="${id}-csv">Unduh CSV</button><button id="${id}-rq">Unduh kueri .rq</button></div>
         <details><summary>Lihat SPARQL</summary><pre>${esc(q)}</pre></details></div>`);
       setTimeout(() => {
         $(`#${CSS.escape(id)}-csv`)?.addEventListener("click", () => unduh(`${berkas}.csv`, csv(h), "text/csv"));
@@ -261,16 +341,23 @@ async function siapkanAturan() {
     "A3 kandidat CAPEC": await n("?s a ev:Candidate ; ev:reaches ?x . ?x a <http://w3id.org/sepses/vocab/ref/capec#CAPEC>"),
     "A4 perlu ditinjau": String(Number(await n("?s ev:reviewRequired ev:MultiReport")) + Number(await n("?s ev:reviewRequired ev:MultiDomain"))),
   };
-  $("#hitung-aturan").innerHTML = tabel({ vars: ["kesimpulan", "jumlah"], rows: Object.entries(hit), ms: 0 });
-  $("#daftar-aturan").innerHTML = ATURAN.map((a, i) => `<div class="kartu"><div class="kepala"><b>${a.kode}</b> ${esc(a.arti)}</div>
-    <button class="ulang" data-i="${i}">Jalankan ulang di peramban</button> <span id="ulang-${i}" class="redup"></span>
-    <details><summary>Lihat SPARQL CONSTRUCT</summary><pre id="rq-${i}"></pre></details></div>`).join("");
+  $("#hitung-aturan").innerHTML = Object.entries(hit).map(([k, v]) =>
+    `<div><div class="nilai">${angka(Number(v))}</div><div class="nama">${esc(k)}</div></div>`).join("");
+  $("#daftar-aturan").innerHTML = ATURAN.map((a, i) => `<div class="kartu"><div class="kepala"><span class="kode">${a.kode}</span>
+    <span class="tanya">${esc(a.arti)}</span><span class="aksi"><button class="ulang" data-i="${i}">Jalankan ulang</button></span></div>
+    <div class="kaki"><span id="ulang-${i}" class="hasil-ulang"></span>
+    <details><summary>Lihat SPARQL CONSTRUCT</summary><pre id="rq-${i}"></pre></details></div></div>`).join("");
   ATURAN.forEach(async (a, i) => ($(`#rq-${i}`).textContent = await kueriTeks(a.berkas)));
   document.querySelectorAll<HTMLButtonElement>(".ulang").forEach((b) => b.addEventListener("click", async () => {
     const i = Number(b.dataset.i);
-    $(`#ulang-${i}`).textContent = "Menjalankan… (A3 bisa sampai puluhan detik)";
+    const out = $(`#ulang-${i}`);
+    b.disabled = true;
+    out.className = "hasil-ulang";
+    out.textContent = "Menjalankan… (A3 bisa sampai puluhan detik)";
     const r = await panggil("aturan", { q: await kueriTeks(ATURAN[i].berkas) });
-    $(`#ulang-${i}`).textContent = `${angka(r.triple)} triple dalam ${(r.ms / 1000).toFixed(1)} s; ${angka(r.sama_dengan_tersimpan)} sama dengan hasil tersimpan.`;
+    out.className = "hasil-ulang" + (r.triple === r.sama_dengan_tersimpan ? " ok" : "");
+    out.textContent = `${r.triple === r.sama_dengan_tersimpan ? "✓ " : ""}${angka(r.triple)} triple dalam ${(r.ms / 1000).toFixed(1)} s; ${angka(r.sama_dengan_tersimpan)} sama dengan hasil tersimpan.`;
+    b.disabled = false;
   }));
 }
 
@@ -300,8 +387,10 @@ const UNDUH: [string, string, string, () => Promise<[string, string]>][] = [
   ["—", "Manifest data (asal dan SHA-256)", "manifest.json", async () => ["manifest.json", await (await fetch(`${DASAR}data/manifest.json`)).text()]],
 ];
 function siapkanUnduh() {
-  $("#daftar-unduh").innerHTML = `<table><thead><tr><th>Arahan</th><th>Data</th><th>Berkas</th><th></th></tr></thead><tbody>${UNDUH.map(
-    ([a, d, b], i) => `<tr><td>${a}</td><td>${esc(d)}</td><td><code>${b}</code></td><td><button class="ambil" data-i="${i}">Unduh</button></td></tr>`).join("")}</tbody></table>`;
+  $("#daftar-unduh").innerHTML = UNDUH.map(([a, d, b], i) => `<div class="baris-unduh">
+    <div class="arahan">${a.split(/,\s*/).map((x) => `<span>${esc(x)}</span>`).join("")}</div>
+    <div><div class="data">${esc(d)}</div><div class="berkas">${b}</div></div>
+    <button class="ambil" data-i="${i}">Unduh</button></div>`).join("");
   document.querySelectorAll<HTMLButtonElement>(".ambil").forEach((b) => b.addEventListener("click", async () => {
     b.disabled = true; b.textContent = "…";
     const [nama, isi] = await UNDUH[Number(b.dataset.i)][3]();
@@ -312,9 +401,9 @@ function siapkanUnduh() {
 
 // ---------------------------------------------------------------- tentang
 function siapkanTentang(ukuran: Record<string, number>) {
-  $("#peta").innerHTML = `<table><thead><tr><th>Arahan</th><th>Permintaan</th><th>Di web ini</th></tr></thead><tbody>${PETA.map(
-    (r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  $("#ukuran").innerHTML = Object.entries(ukuran).map(([g, n]) => `<li><code>${g}</code>: ${angka(n)} triple</li>`).join("");
+  $("#peta").innerHTML = `<div class="gulir"><table><thead><tr><th>Arahan</th><th>Permintaan</th><th>Di web ini</th></tr></thead><tbody>${PETA.map(
+    (r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  $("#ukuran").innerHTML = Object.entries(ukuran).map(([g, n]) => `<div><div class="nilai">${angka(n)}</div><div class="nama">${g}</div></div>`).join("");
 }
 
 // ---------------------------------------------------------------- mulai
@@ -323,7 +412,9 @@ function siapkanTentang(ukuran: Record<string, number>) {
     const t0 = performance.now();
     const { ukuran } = await panggil("muat", { dasar: DASAR });
     const total = Object.values(ukuran as Record<string, number>).reduce((a, b) => a + b, 0);
-    $("#status").textContent = `${angka(total)} triple dimuat di peramban dalam ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+    $("#status").className = "status";
+    $("#status span").textContent = `${angka(total)} triple · ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+    $("#status").title = "Seluruh graf dimuat dan dikueri di peramban (Oxigraph WASM)";
     siapkanTentang(ukuran);
     siapkanKueri();
     siapkanUnduh();
@@ -331,7 +422,8 @@ function siapkanTentang(ukuran: Record<string, number>) {
     await gambar();
     await siapkanAturan();
   } catch (e: any) {
-    $("#status").textContent = "Gagal memuat: " + e.message;
+    $("#status").className = "status galat";
+    $("#status span").textContent = "Gagal memuat: " + e.message;
     console.error(e);
   }
 })();

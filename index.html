@@ -5,79 +5,99 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>OpenCTI sebagai graf tertaut SEPSES — contoh implementasi</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%233b5bdb'/%3E%3Cg stroke='white' stroke-width='1.6'%3E%3Cpath d='M7 8l10 2M7 8l5 9M17 10l-5 7'/%3E%3C/g%3E%3Cg fill='white'%3E%3Ccircle cx='7' cy='8' r='2.3'/%3E%3Ccircle cx='17' cy='10' r='2.3'/%3E%3Ccircle cx='12' cy='17' r='2.3'/%3E%3C/g%3E%3C/svg%3E">
 </head>
 <body>
-  <header>
-    <div>
-      <h1>OpenCTI sebagai graf tertaut SEPSES</h1>
-      <p class="sub">Contoh implementasi · 19 laporan AlienVault OTX dari OpenCTI · semua pemrosesan di peramban</p>
+  <header class="atas">
+    <div class="merek">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6"/><g class="g"><path d="M7 8l10 2M7 8l5 9M17 10l-5 7"/></g><g class="t"><circle cx="7" cy="8" r="2.3"/><circle cx="17" cy="10" r="2.3"/><circle cx="12" cy="17" r="2.3"/></g></svg>
+      <div>
+        <h1>OpenCTI sebagai graf tertaut SEPSES</h1>
+        <p class="sub">Contoh implementasi · 19 laporan AlienVault OTX · diproses sepenuhnya di peramban</p>
+      </div>
     </div>
-    <span id="status" class="redup">Memuat graf…</span>
+    <nav>
+      <button data-tab="graf" class="aktif">Graf</button>
+      <button data-tab="kueri">Kueri contoh</button>
+      <button data-tab="aturan">Aturan</button>
+      <button data-tab="unduh">Unduh data</button>
+      <button data-tab="tentang">Tentang</button>
+    </nav>
+    <span id="status" class="status memuat"><i></i><span>Memuat graf…</span></span>
   </header>
-  <nav>
-    <button data-tab="graf" class="aktif">Graf</button>
-    <button data-tab="kueri">Kueri contoh</button>
-    <button data-tab="aturan">Aturan</button>
-    <button data-tab="unduh">Unduh data</button>
-    <button data-tab="tentang">Tentang</button>
-  </nav>
+
   <main>
     <section id="graf" class="tampak">
-      <div class="kendali">
-        <div id="lapisan" class="segmen" title="Lapisan dinyalakan bertahap pada graf yang sama">
-          <button data-l="1" class="aktif">1 · OpenCTI saja</button>
-          <button data-l="2">2 · + SEPSES</button>
-          <button data-l="3">3 · + Bukti (usulan)</button>
+      <div class="bilah">
+        <div id="lapisan" class="segmen" aria-label="Lapisan">
+          <button data-l="1" class="aktif"><b>1</b> OpenCTI saja</button>
+          <button data-l="2"><b>2</b> + SEPSES</button>
+          <button data-l="3"><b>3</b> + Bukti <em>usulan</em></button>
         </div>
-        <label>Fokus <select id="fokus"></select></label>
-        <label>Jenis relasi <select id="jenis"><option value="">semua</option><option>targets</option><option>uses</option><option>indicates</option><option>related-to</option></select></label>
-        <label>Batas <select id="batas"><option>100</option><option selected>300</option><option>1000</option></select></label>
-        <label id="opsib1" style="visibility:hidden"><input type="checkbox" id="hanyab1"> hanya B1 ke atas</label>
+        <div class="saring">
+          <label class="isian lebar"><span>Fokus</span><select id="fokus"></select></label>
+          <label class="isian"><span>Jenis relasi</span><select id="jenis"><option value="">Semua</option><option>targets</option><option>uses</option><option>indicates</option><option>related-to</option></select></label>
+          <label class="isian sempit"><span>Batas</span><select id="batas"><option>100</option><option selected>300</option><option>1000</option></select></label>
+          <label id="opsib1" class="sakelar" hidden><input type="checkbox" id="hanyab1"><i></i>Hanya B1 ke atas</label>
+        </div>
       </div>
-      <p id="ringkas" class="ringkas"></p>
+      <p id="keterangan-lapisan" class="keterangan"></p>
+
       <div class="graf-wadah">
-        <div id="kanvas"></div>
-        <aside id="rinci"></aside>
+        <div class="panel kanvas-panel">
+          <div id="ringkas" class="ringkas"></div>
+          <div id="penampil" class="penampil" title="Pustaka penampil graf; data dan kueri sama">
+            <button data-p="cy" class="aktif">Cytoscape</button><button data-p="fg">force-graph</button>
+          </div>
+          <div id="kanvas"></div>
+          <div id="legenda" class="legenda"></div>
+        </div>
+        <aside id="rinci" class="panel"></aside>
       </div>
-      <p class="legenda">
-        <span style="--w:#c0392b">kelompok</span><span style="--w:#8e44ad">malware</span><span style="--w:#2471a3">teknik</span>
-        <span style="--w:#d68910">CVE</span><span style="--w:#1e8449">lokasi</span><span style="--w:#a04000">CWE (SEPSES)</span>
-        <span style="--w:#1a5276">ATT&amp;CK (SEPSES)</span> · garis lapisan 3: <span style="--w:#b3b6b7">B0</span><span style="--w:#2e86c1">B1</span>
-        <span style="--w:#1e8449">B2</span><span style="--w:#7d3c98">B3</span>, tebal = κ · tepi merah = KEV, ganda = KEV ransomware
-      </p>
     </section>
 
-    <section id="kueri">
-      <p>Setiap <i>competency question</i> (CQ) dijalankan dua kali: pada lapisan 2 dengan kueri <b>setia</b> (STONES dan SEPSES,
-        bukti dihitung saat kueri) dan pada lapisan 3 dengan kueri <b>usulan</b> (bukti tersimpan). Kueri sama dengan EXP-11.
-        Data hanya 19 laporan sampel, sehingga sebagian CQ yang contohnya berasal dari laporan lain bisa kosong.</p>
-      <div id="daftar-cq"></div>
+    <section id="kueri" class="halaman">
+      <div class="kepala-hal">
+        <h2>Kueri contoh</h2>
+        <p>Setiap <i>competency question</i> (CQ) dijalankan dua kali: pada lapisan 2 dengan kueri <b>setia</b> (STONES dan SEPSES,
+          bukti dihitung saat kueri) dan pada lapisan 3 dengan kueri <b>usulan</b> (bukti tersimpan). Kuerinya sama dengan EXP-11.
+          Data hanya 19 laporan sampel, jadi sebagian CQ yang contohnya berasal dari laporan lain bisa kosong.</p>
+      </div>
+      <div id="daftar-cq" class="tumpuk"></div>
     </section>
 
-    <section id="aturan">
-      <p>Aturan A1–A4 berbentuk SPARQL CONSTRUCT. Setiap kesimpulan menyimpan premisnya lewat <code>prov:wasDerivedFrom</code>.
-        Hasilnya sudah dihitung sebelumnya dengan Oxigraph dan dimuat sebagai graf <code>turunan</code>; tombol di bawah menjalankannya
-        ulang di peramban dan membandingkan hasilnya.</p>
-      <div id="hitung-aturan"></div>
-      <div id="daftar-aturan"></div>
+    <section id="aturan" class="halaman">
+      <div class="kepala-hal">
+        <h2>Aturan A1–A4</h2>
+        <p>Aturan berbentuk SPARQL CONSTRUCT, dan setiap kesimpulan menyimpan premisnya lewat <code>prov:wasDerivedFrom</code>.
+          Hasilnya sudah dihitung sebelumnya dengan Oxigraph dan dimuat sebagai graf <code>turunan</code>. Tombol di setiap aturan
+          menjalankannya ulang di peramban lalu membandingkan hasilnya dengan yang tersimpan.</p>
+      </div>
+      <div id="hitung-aturan" class="ubin"></div>
+      <div id="daftar-aturan" class="tumpuk"></div>
     </section>
 
-    <section id="unduh">
-      <p>Data dibuat di peramban dari graf yang sedang dimuat. Kolom <b>Arahan</b> menunjuk permintaan pada diskusi 2 Desember 2026.</p>
-      <div id="daftar-unduh"></div>
+    <section id="unduh" class="halaman">
+      <div class="kepala-hal">
+        <h2>Unduh data</h2>
+        <p>Berkas dibuat di peramban dari graf yang sedang dimuat. Label di kiri menunjuk nomor arahan pada diskusi 2 Desember 2026.</p>
+      </div>
+      <div id="daftar-unduh" class="daftar-unduh"></div>
     </section>
 
-    <section id="tentang">
-      <h2>Apa ini</h2>
-      <p>Purwarupa halaman modul OpenCTI di dalam SEPSES: laporan OpenCTI (STIX 2.1) dipetakan ke RDF dengan ontologi STONES 0.3.1,
-        ditautkan ke SEPSES (CVE, CWE, CAPEC, CPE, KEV, ATT&amp;CK), lalu setiap relasi diberi bukti dengan kosakata <code>ev:</code>.</p>
-      <h2>Tiga lapisan</h2>
-      <ol>
-        <li><b>OpenCTI saja</b>: STIX sebagai RDF dengan STONES. Relasi persis seperti yang dibuat konektor AlienVault, termasuk relasi hasil perkalian silang di dalam laporan.</li>
-        <li><b>+ SEPSES</b>: CVE memakai IRI SEPSES langsung; kelompok, <i>malware</i>, dan teknik ditautkan ke ATT&amp;CK SEPSES dengan <code>owl:sameAs</code>.</li>
-        <li><b>+ Bukti (usulan)</b>: asal struktural σ per kemunculan, koroborasi κ (jumlah laporan), keragaman domain sumber ν, tingkat B0–B3, dan kesimpulan aturan A1–A4.</li>
+    <section id="tentang" class="halaman prosa">
+      <div class="kepala-hal">
+        <h2>Tentang purwarupa ini</h2>
+        <p>Purwarupa halaman modul OpenCTI di dalam SEPSES. Laporan OpenCTI (STIX 2.1) dipetakan ke RDF dengan ontologi STONES 0.3.1,
+          ditautkan ke SEPSES (CVE, CWE, CAPEC, CPE, KEV, ATT&amp;CK), lalu setiap relasi diberi bukti dengan kosakata <code>ev:</code>.</p>
+      </div>
+      <h3>Tiga lapisan</h3>
+      <ol class="lapisan-daftar">
+        <li><b>OpenCTI saja.</b> STIX sebagai RDF dengan STONES. Relasi persis seperti yang dibuat konektor AlienVault, termasuk relasi hasil perkalian silang di dalam laporan.</li>
+        <li><b>+ SEPSES.</b> CVE memakai IRI SEPSES langsung; kelompok, <i>malware</i>, dan teknik ditautkan ke ATT&amp;CK SEPSES dengan <code>owl:sameAs</code>.</li>
+        <li><b>+ Bukti (usulan).</b> Asal struktural σ per kemunculan, koroborasi κ (jumlah laporan), keragaman domain sumber ν, tingkat B0–B3, dan kesimpulan aturan A1–A4.</li>
       </ol>
-      <h2>Yang perlu diingat</h2>
+      <h3>Yang perlu diingat</h3>
       <ul>
         <li>κ, ν, dan tingkat bukti dihitung dari seluruh 1.691 laporan (ekspor OpenCTI 27 Oktober 2026), sedangkan graf hanya memuat relasi yang muncul di 19 laporan sampel. Relasi bisa bertingkat B1 walaupun hanya satu laporannya yang dimuat.</li>
         <li>Indikator (hash, domain, IP) tidak dimuat agar ringan.</li>
@@ -85,10 +105,10 @@
         <li>Namespace <code>http://example.org/tesis/</code> masih sementara.</li>
         <li>Angka di web ini diuji sama dengan hasil EXP-11 pada sampel (uji jawaban-diketahui, <code>scripts/uji_angka.mjs</code>).</li>
       </ul>
-      <h2>Peta permintaan diskusi 2 Desember 2026</h2>
+      <h3>Peta permintaan diskusi 2 Desember 2026</h3>
       <div id="peta"></div>
-      <h2>Graf yang dimuat</h2>
-      <ul id="ukuran"></ul>
+      <h3>Graf yang dimuat</h3>
+      <div id="ukuran" class="ubin kecil"></div>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>
