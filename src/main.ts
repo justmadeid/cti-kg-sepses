@@ -2,6 +2,7 @@ import cytoscape from "cytoscape";
 import "./style.css";
 import { DAFTAR_CQ, ATURAN, PETA } from "./isi";
 import type { tampilFG } from "./fg";
+import { buatPemilih, type Butir, type Kelompok } from "./pemilih";
 
 // ---------------------------------------------------------------- worker
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
@@ -101,23 +102,35 @@ function legenda() {
 const KOSONG = `<div class="kosong"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="9" r="2.5"/><circle cx="11" cy="18" r="2.5"/><path d="M8.4 7.5l7.2 1.2M7.2 9.2l2.7 6.6M16.6 11l-4.1 5"/></svg>
   <div>Klik simpul atau garis<br>untuk melihat rinciannya.</div></div>`;
 
+let pemilihFokus: ReturnType<typeof buatPemilih> | undefined;
 async function isiFokus() {
-  const [kel, cve, lap] = await Promise.all([
-    pilih(`SELECT DISTINCT ?x ?n WHERE { ?r exp:inSample true ; stones:objectRefs ?x . ?x a stones:IntrusionSet ; stones:name ?n } ORDER BY ?n`, 3),
-    pilih(`SELECT DISTINCT ?x ?n WHERE { ?r exp:inSample true ; stones:objectRefs ?x . ?x a stones:Vulnerability ; stones:name ?n } ORDER BY ?n`, 3),
-    pilih(`SELECT ?x ?n ?t WHERE { ?x exp:inSample true ; stones:name ?n ; stones:published ?t } ORDER BY ?t`, 3),
+  const entitas = (k: string) =>
+    pilih(`SELECT DISTINCT ?x ?n WHERE { ?r exp:inSample true ; stones:objectRefs ?x . ?x a stones:${k} ; stones:name ?n }`, 3);
+  const [kel, mal, cve, lap, nRel, nLap, kev] = await Promise.all([
+    entitas("IntrusionSet"), entitas("Malware"), entitas("Vulnerability"),
+    pilih(`SELECT ?x ?n ?t WHERE { ?x exp:inSample true ; stones:name ?n ; stones:published ?t } ORDER BY DESC(?t)`, 3),
+    pilih(`SELECT ?x (COUNT(DISTINCT ?rel) AS ?n) WHERE { ?rel a stones:Relationship .
+      { ?rel stones:sourceRef ?x } UNION { ?rel stones:targetRef ?x } } GROUP BY ?x`, 1),
+    pilih(`SELECT ?x (COUNT(DISTINCT ?rel) AS ?n) WHERE { ?x exp:inSample true ; stones:objectRefs ?rel . ?rel a stones:Relationship } GROUP BY ?x`, 3),
+    pilih(`SELECT DISTINCT ?x WHERE { ?x kev:hasEntry ?e }`, 2),
   ]);
-  const opsi = (h: Hasil, f: (r: string[]) => string) => h.rows.map((r) => `<option value="${esc(r[0])}">${esc(f(r))}</option>`).join("");
-  $("#fokus").innerHTML =
-    `<optgroup label="Kelompok penyerang (${kel.rows.length})">${opsi(kel, (r) => r[1])}</optgroup>` +
-    `<optgroup label="CVE (${cve.rows.length})">${opsi(cve, (r) => r[1])}</optgroup>` +
-    `<optgroup label="Laporan sampel (${lap.rows.length})">${opsi(lap, (r) => r[2].slice(0, 10) + " · " + r[1])}</optgroup>`;
-  const rondo = kel.rows.find((r) => r[1] === "RondoDoX");
-  if (rondo) $<HTMLSelectElement>("#fokus").value = rondo[0];
+  const hit = new Map<string, number>([...nRel.rows, ...nLap.rows].map(([x, n]) => [x, Number(n)]));
+  const diKEV = new Set(kev.rows.map((r) => r[0]));
+  const urut = (a: Butir, b: Butir) => (b.n ?? 0) - (a.n ?? 0) || a.nama.localeCompare(b.nama, "id");
+  const butir = (h: Hasil): Butir[] => h.rows.map(([x, n]) => ({ iri: x, nama: n, n: hit.get(x) ?? 0, lencana: diKEV.has(x) ? "KEV" : undefined })).sort(urut);
+  const kelompok: Kelompok[] = [
+    { kunci: "kelompok", judul: "Kelompok penyerang", pendek: "Kelompok", warna: WARNA.IntrusionSet, butir: butir(kel) },
+    { kunci: "malware", judul: "Malware", warna: WARNA.Malware, butir: butir(mal) },
+    { kunci: "cve", judul: "CVE", warna: WARNA.Vulnerability, butir: butir(cve) },
+    { kunci: "laporan", judul: "Laporan sampel", pendek: "Laporan", warna: WARNA.Report,
+      butir: lap.rows.map(([x, n, t]) => ({ iri: x, nama: n, sub: new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }), n: hit.get(x) ?? 0 })) },
+  ];
+  const awal = kel.rows.find((r) => r[1] === "RondoDoX")?.[0] ?? kelompok[0].butir[0]?.iri ?? "";
+  pemilihFokus = buatPemilih($("#fokus"), kelompok, awal, () => gambar());
 }
 
 async function gambar() {
-  const f = $<HTMLSelectElement>("#fokus").value;
+  const f = pemilihFokus?.nilai ?? "";
   if (!f) return;
   const hanyaB1 = $<HTMLInputElement>("#hanyab1").checked && lapisan === 3;
   const jenis = $<HTMLSelectElement>("#jenis").value;
@@ -183,7 +196,7 @@ async function gambar() {
   tampilkan();
 
   const ms = Math.round(performance.now() - t0);
-  const nama_f = $<HTMLSelectElement>("#fokus").selectedOptions[0]?.text || "";
+  const nama_f = pemilihFokus?.nama ?? "";
   const chip = (n: string | number, t: string) => `<span class="chip"><b>${typeof n === "number" ? angka(n) : n}</b>${t}</span>`;
   $("#ringkas").innerHTML = `<span class="chip judul">${esc(nama_f)}</span>` +
     chip(total, laporan ? "relasi di laporan ini" : "relasi") +
@@ -282,7 +295,7 @@ document.querySelectorAll<HTMLButtonElement>("#lapisan button").forEach((b) =>
     $("#opsib1").hidden = lapisan !== 3;
     gambar();
   }));
-["#fokus", "#jenis", "#batas", "#hanyab1"].forEach((s) => $(s).addEventListener("change", gambar));
+["#jenis", "#batas", "#hanyab1"].forEach((s) => $(s).addEventListener("change", gambar));
 document.querySelectorAll<HTMLButtonElement>("#penampil button").forEach((b) =>
   b.addEventListener("click", () => {
     if (b.dataset.p === penampil) return;
