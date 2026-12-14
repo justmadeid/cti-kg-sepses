@@ -2,6 +2,7 @@ import cytoscape from "cytoscape";
 import "./style.css";
 import { DAFTAR_CQ, ATURAN, PETA } from "./isi";
 import type { tampilFG } from "./fg";
+import { siapkanKosakata } from "./kosakata";
 import { buatPemilih, type Butir, type Kelompok } from "./pemilih";
 
 // ---------------------------------------------------------------- worker
@@ -26,6 +27,7 @@ PREFIX ev: <http://example.org/tesis/ev#>
 PREFIX exp: <http://example.org/tesis/exp#>
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX dct: <http://purl.org/dc/terms/>
 PREFIX cve: <http://w3id.org/sepses/vocab/ref/cve#>
 PREFIX cwe: <http://w3id.org/sepses/vocab/ref/cwe#>
@@ -434,6 +436,7 @@ function siapkanTentang(ukuran: Record<string, number>) {
     await isiFokus();
     await gambar();
     await siapkanAturan();
+    await siapkanKosakata($("#isi-kosakata"), pilih);
   } catch (e: any) {
     $("#status").className = "status galat";
     $("#status span").textContent = "Gagal memuat: " + e.message;
